@@ -1,0 +1,111 @@
+name: iPad IPA
+
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ipad.yml']
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: iPad実機用に開発署名する
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'jp.kairyudot.kairyu' }}
+      SIGNED: ${{ inputs.sign || false }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: カスタムアイコンを適用
+        env:
+          CUSTOM_ICON: ${{ secrets.IOS_CUSTOM_ICON_PNG_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$CUSTOM_ICON" ]]; then
+            source="$RUNNER_TEMP/custom-icon.png"
+            printf '%s' "$CUSTOM_ICON" | base64 -D > "$source"
+            sips -s format png -z 1024 1024 "$source" --out ios/Kairyu/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+          fi
+      - name: Xcode プロジェクトを生成
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          cd ios
+          xcodegen generate
+      - name: 署名素材を設定
+        if: inputs.sign
+        env:
+          P12_BASE64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          TEAM_ID: ${{ vars.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          : "${P12_BASE64:?IOS_CERTIFICATE_P12_BASE64}" "${P12_PASSWORD:?IOS_CERTIFICATE_PASSWORD}"
+          : "${PROFILE_BASE64:?IOS_PROVISIONING_PROFILE_BASE64}" "${TEAM_ID:?IOS_TEAM_ID}"
+          cert="$RUNNER_TEMP/development.p12"
+          profile="$RUNNER_TEMP/development.mobileprovision"
+          decoded="$RUNNER_TEMP/profile.plist"
+          keychain="$RUNNER_TEMP/kairyu.keychain-db"
+          keychain_password=$(openssl rand -base64 24)
+          printf '%s' "$P12_BASE64" | base64 -D > "$cert"
+          printf '%s' "$PROFILE_BASE64" | base64 -D > "$profile"
+          security cms -D -i "$profile" > "$decoded"
+          profile_id=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$decoded")
+          profile_app=$(/usr/libexec/PlistBuddy -c 'Print Entitlements:application-identifier' "$decoded")
+          test "$profile_app" = "$TEAM_ID.$BUNDLE_ID"
+          /usr/libexec/PlistBuddy -c 'Print ProvisionedDevices:0' "$decoded" >/dev/null
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$cert" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain"
+          security list-keychains -d user -s "$keychain"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          cp "$profile" "$HOME/Library/MobileDevice/Provisioning Profiles/$profile_id.mobileprovision"
+          cp "$profile" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles/$profile_id.mobileprovision"
+          printf 'PROFILE_ID=%s\n' "$profile_id" >> "$GITHUB_ENV"
+      - name: iPad デバイス用 Release ビルド
+        env:
+          TEAM_ID: ${{ vars.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          args=(-project ios/Kairyu.xcodeproj -scheme Kairyu -configuration Release
+                -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/kairyu"
+                "PRODUCT_BUNDLE_IDENTIFIER=$BUNDLE_ID" TARGETED_DEVICE_FAMILY=2)
+          if [[ "$SIGNED" == true ]]; then
+            args+=(CODE_SIGN_STYLE=Manual 'CODE_SIGN_IDENTITY=Apple Development'
+                   "DEVELOPMENT_TEAM=$TEAM_ID" "PROVISIONING_PROFILE_SPECIFIER=$PROFILE_ID")
+          else
+            args+=(CODE_SIGNING_ALLOWED=NO)
+          fi
+          xcodebuild "${args[@]}" build
+      - name: IPAを作成して検証
+        run: |
+          set -euo pipefail
+          stage="$RUNNER_TEMP/kairyu-package"
+          mkdir -p "$stage/Payload" artifacts
+          app="$stage/Payload/Kairyu.app"
+          ditto "$RUNNER_TEMP/kairyu/Build/Products/Release-iphoneos/Kairyu.app" "$app"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Info.plist")" = 1.0.0
+          test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:0' "$app/Info.plist")" = 2
+          kind=unsigned
+          if [[ "$SIGNED" == true ]]; then
+            test -s "$app/embedded.mobileprovision"
+            codesign --verify --deep --strict "$app"
+            kind=signed
+          fi
+          ditto -c -k --keepParent "$stage/Payload" "artifacts/Kairyu-1.0.0-$kind.ipa"
+          unzip -tq "artifacts/Kairyu-1.0.0-$kind.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kairyu-iPad-1.0.0-${{ inputs.sign && 'signed' || 'unsigned' }}
+          path: artifacts/*.ipa
+          if-no-files-found: error

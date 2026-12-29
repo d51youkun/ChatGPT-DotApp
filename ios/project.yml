@@ -1,0 +1,27 @@
+name: Kairyu
+options:
+  deploymentTarget:
+    iOS: "16.4"
+targets:
+  Kairyu:
+    type: application
+    platform: iOS
+    sources:
+      - path: Kairyu
+        excludes: [Info.plist]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: jp.kairyudot.kairyu
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        TARGETED_DEVICE_FAMILY: 2
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: Kairyu/Info.plist
+        SWIFT_VERSION: "5.0"
+schemes:
+  Kairyu:
+    build:
+      targets:
+        Kairyu: all
+    archive:
+      config: Release

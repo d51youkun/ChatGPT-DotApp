@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f8f9f5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="カイリュー">
+  <title>カイリュー</title>
+  <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <div id="login-view" class="login-screen" hidden>
+    <main class="login-card">
+      <span class="brand-icon large">カ</span>
+      <h1>カイリュー</h1>
+      <p>Dotと進める、あなた専用のタスク箱。</p>
+      <form id="login-form">
+        <label for="login-password">合言葉</label>
+        <input id="login-password" type="password" required maxlength="256" autocomplete="current-password">
+        <label class="check"><input id="remember" type="checkbox" checked> この端末でログインを保持</label>
+        <button class="primary" type="submit">タスク箱を開く</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+      <details class="device-login">
+        <summary>使い切りコードでログイン</summary>
+        <form id="device-login-form">
+          <label for="device-code">ログイン済みの端末で発行したコード</label>
+          <input id="device-code" type="text" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+          <button type="submit">端末を追加</button>
+        </form>
+      </details>
+    </main>
+  </div>
+  <div id="boot" role="status" class="boot"><span class="brand-icon">カ</span> タスク箱を開いています…</div>
+  <div id="app" class="layout" hidden>
+    <button type="button" id="veil" class="veil" aria-label="タスク一覧を閉じる" hidden></button>
+    <aside id="sidebar" class="sidebar" aria-label="タスク一覧">
+      <div class="sidebar-head">
+        <div class="brand"><span class="brand-icon">カ</span><div><strong>カイリュー</strong><small>タスク箱</small></div></div>
+        <button type="button" id="close-sidebar" class="icon-button mobile" aria-label="タスク一覧を閉じる" data-icon="x"></button>
+        <button type="button" id="settings-open" class="icon-button" aria-label="設定" data-icon="settings"></button>
+      </div>
+      <div class="sidebar-controls">
+        <button type="button" id="new-task" class="primary new-task"><span data-icon="plus"></span> 新規タスク</button>
+        <label class="search"><span data-icon="search"></span><input type="search" id="search" maxlength="100" placeholder="タスクを検索" aria-label="タスクを検索"></label>
+      </div>
+      <nav id="task-list" class="task-list"></nav>
+      <footer class="sidebar-foot"><span id="sync-dot" class="sync-dot"></span><span id="sync-text" role="status">接続中</span></footer>
+    </aside>
+    <main id="workspace" class="workspace">
+      <header class="thread-header">
+        <button type="button" id="open-sidebar" class="icon-button mobile" aria-label="タスク一覧を開く" data-icon="panel"></button>
+        <div class="thread-heading">
+          <div class="breadcrumb"><span>タスク箱</span><span aria-hidden="true">/</span><span id="crumb">メイン</span></div>
+          <div class="title-line"><h1 id="task-title">メイン</h1><span id="task-status" class="chip"></span></div>
+        </div>
+        <details id="task-menu" class="task-menu">
+          <summary class="icon-button" aria-label="タスクの操作" data-icon="more"></summary>
+          <div id="menu-items" class="menu-items"></div>
+        </details>
+      </header>
+      <div id="thread-scroll" class="thread-scroll" tabindex="0" aria-label="スレッド">
+        <div class="thread-inner">
+          <section class="dot-card" aria-label="カイリューの状態">
+            <span id="avatar" class="avatar">カ</span>
+            <div class="dot-text"><strong>カイリュー</strong><p id="dot-description">依頼はタスク箱に入り、Dotが確認した後に進みます。</p></div>
+            <span id="dot-status" class="chip dot-state"></span>
+          </section>
+          <div id="entries" class="entries"></div>
+          <div id="thread-empty" class="thread-empty" hidden><span class="empty-icon" data-icon="inbox"></span><h2>最初の依頼を書く</h2><p>依頼・進捗・結果は、このタスクのスレッドにまとまります。</p></div>
+        </div>
+      </div>
+      <footer class="composer-area">
+        <form id="composer" class="composer">
+          <label for="message" class="sr-only">依頼や返信を書く</label>
+          <textarea id="message" maxlength="16000" rows="2" placeholder="依頼や返信を書く…"></textarea>
+          <div class="composer-bar"><span class="composer-hint"><span data-icon="edit"></span><span id="draft-label">タスクごとに下書きを保存</span></span><button id="send" class="primary send" type="submit">送信 <span data-icon="arrow"></span></button></div>
+        </form>
+        <p id="archived-hint" hidden>アーカイブ済みです。追記するにはタスクを復元してください。</p>
+      </footer>
+    </main>
+  </div>
+  <dialog id="dialog">
+    <form id="dialog-form">
+      <div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" class="icon-button" id="dialog-close" aria-label="閉じる" data-icon="x"></button></div>
+      <div id="dialog-body"></div>
+      <p id="dialog-error" class="error" role="alert"></p>
+      <div id="dialog-actions" class="button-row"></div>
+    </form>
+  </dialog>
+  <dialog id="settings">
+    <div class="dialog-head"><h2>設定</h2><button type="button" id="settings-close" class="icon-button" aria-label="閉じる" data-icon="x"></button></div>
+    <label for="theme">表示テーマ</label>
+    <select id="theme"><option value="system">端末に合わせる</option><option value="light">ライト</option><option value="dark">ダーク</option></select>
+    <label for="avatar-file">カイリューの画像</label>
+    <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp">
+    <button id="avatar-reset" type="button">文字アイコンに戻す</button>
+    <label for="app-icon-file">アプリアイコン</label>
+    <input id="app-icon-file" type="file" accept="image/png,image/jpeg,image/webp">
+    <button id="app-icon-reset" type="button">アプリアイコンを既定に戻す</button>
+    <button id="device-create" type="button">別の端末を追加するコードを発行</button>
+    <label id="device-link-label" for="device-link" hidden>使い切りコード（10分間有効）</label>
+    <input id="device-link" type="text" readonly hidden>
+    <p id="settings-error" role="alert" class="error"></p>
+    <button id="logout" class="danger" type="button">ログアウト</button>
+  </dialog>
+  <p id="toast" class="toast" role="status" hidden></p>
+</body>
+</html>
