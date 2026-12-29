@@ -54,6 +54,8 @@ h1,h2 { line-height: 1.35; }
 .group-label { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-weight: 700; font-size: 11px; padding: 0 7px 5px; letter-spacing: .05em; }
 .group-count { font-variant-numeric: tabular-nums; font-weight: 500; }
 .task-row { width: 100%; display: flex; gap: 8px; align-items: center; min-height: 44px; text-align: left; border: 1px solid transparent; border-radius: 9px; background: transparent; padding: 5px 7px; font-size: 13px; }
+.task-list > .task-row:first-child { position: sticky; top: 0; z-index: 1; background: var(--side); }
+.task-list > .task-row:first-child[aria-current="true"] { background: var(--selected); }
 .task-row[aria-current="true"] { background: var(--selected); border-color: var(--line-strong); color: var(--text); }
 .task-row > [data-icon] { color: var(--muted); }
 .task-row > [data-icon] svg { width: 15px; height: 15px; }

@@ -102,12 +102,18 @@ function clearDrafts() {
 }
 
 async function api(path, { method = 'GET', body, keepSession = false } = {}) {
-  const response = await fetch(path, {
-    method, cache: 'no-store', credentials: 'same-origin',
-    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = await response.json();
+  let response;
+  let data;
+  try {
+    response = await fetch(path, {
+      method, cache: 'no-store', credentials: 'same-origin',
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    data = await response.json();
+  } catch {
+    throw new Error('タスク箱に接続できません。通信状態を確認してください。');
+  }
   if (!response.ok) {
     if (response.status === 401 && !keepSession) showLogin('セッションが終了しました。もう一度ログインしてください。');
     const error = new Error(data.error ?? '処理できませんでした。');
@@ -662,7 +668,9 @@ async function squareImage(file, sizes, type) {
   if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > 12e6) {
     throw new Error('12 MB 以下の PNG、JPEG、WebP を選んでください。');
   }
-  const picture = await createImageBitmap(file);
+  const picture = await createImageBitmap(file).catch(() => {
+    throw new Error('画像を読み込めませんでした。');
+  });
   try {
     return sizes.map(size => {
       const side = Math.min(picture.width, picture.height);
