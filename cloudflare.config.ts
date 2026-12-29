@@ -2,7 +2,7 @@ import { bindings, defineConfig } from 'cf/config';
 
 export default defineConfig({
   worker: {
-    name: 'kairyu-dot',
+    name: 'kairyu-dot-app',
     entrypoint: './src/worker.js',
     compatibilityDate: '2026-07-28',
     compatibilityFlags: ['global_fetch_strictly_public', 'nodejs_compat'],

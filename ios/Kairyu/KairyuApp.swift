@@ -9,7 +9,7 @@ struct KairyuApp: App {
 }
 
 private struct TaskBox: View {
-    @AppStorage("serverOrigin") private var serverOrigin = ""
+    @AppStorage("serverOrigin") private var serverOrigin = "https://kairyu-dot-app.by-youhei.workers.dev"
     @State private var input = ""
     @State private var formError = ""
     @State private var loadError = false

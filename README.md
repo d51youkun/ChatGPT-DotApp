@@ -45,7 +45,7 @@ npx cf kv namespaces create --title kairyu-dot-oauth
 ```sh
 export KAIRYU_D1_ID='<D1のuuid>'
 export KAIRYU_OAUTH_KV_ID='<KVのid>'
-export KAIRYU_APP_ORIGIN='https://kairyu-dot.<サブドメイン>.workers.dev'
+export KAIRYU_APP_ORIGIN='https://kairyu-dot-app.<サブドメイン>.workers.dev'
 npx cf d1 migrations apply "$KAIRYU_D1_ID" --dir migrations
 npm run setup -- --production
 npm run build
@@ -76,10 +76,10 @@ Workers Freeの上限はCloudflareのダッシュボードで確認できます�
 
 ## iPad IPAをGitHub Actionsでビルド
 
-1. 非公開の `kairyu-dot` リポジトリにpushし、**Actions → iPad IPA** を開きます。
+1. 公開を許可済みの `d51youkun/ChatGPT-DotApp` リポジトリにpushし、**Actions → iPad IPA** を開きます。
 2. **Run workflow** で実行します。標準の成果物は `Kairyu-1.0.0-unsigned.ipa` です。macOS上でデバイス向けにコンパイルしてIPAに梱包します。iPadに直接インストールするには署名済みIPAが必要です。
 3. 実機用は、利用できるAppleの開発用証明書と対象iPadを含む一致したプロビジョニングプロファイルを準備し、上記のGitHub SecretsとVariablesを登録します。ワークフローで **iPad実機用に開発署名する** にチェックを入れると、署名済みの `Kairyu-1.0.0-signed.ipa` が生成されます。インストールは登録端末で、Apple ConfiguratorなどAppleの開発配布手順に従います。
-4. 起動後、「接続先を設定」に本番のHTTPSのルートURLを保存します。最初のログインには合言葉または端末追加コードを使用します。
+4. 標準の接続先は `https://kairyu-dot-app.by-youhei.workers.dev` です。別のデプロイを使う場合は、アプリの「接続先の設定」からHTTPSのルートURLを保存します。最初のログインには合言葉または端末追加コードを使用します。
 
 IPAのホーム画面アイコンはiPadOSが署名済みバンドルから表示します。変える場合は、余白込みの正方形画像を `ios/Kairyu/Assets.xcassets/AppIcon.appiconset/AppIcon.png` に置き換えるか、リポジトリのGitHub SecretにPNGを登録して再ビルドします。アプリ内でアップロードしたPWAアイコンはWeb版のホーム画面用です。PWAの利用にはAppleの開発署名や支払い情報は不要です。 [Appleの開発配布](https://developer.apple.com/documentation/xcode/distributing-your-app-to-registered-devices)
 
@@ -96,7 +96,7 @@ WebではSecure・HttpOnly・SameSiteのCookieを使い、書き込み時は同�
 ## ChatGPTにカスタムMCPサーバーを登録
 
 1. ChatGPT Webで「洋平の開発用」ワークスペースに切り替え、[プラグイン](https://chatgpt.com/plugins) の **＋ → カスタムMCPサーバーを追加** を開きます。表示によってはワークスペース設定のアプリ画面から追加します。
-2. 名前を「カイリュー」、説明を「個人用タスク箱への読み書き」とし、接続URLに `https://kairyu-dot.<サブドメイン>.workers.dev/mcp` を入力します。
+2. 名前を「カイリュー」、説明を「個人用タスク箱への読み書き」とし、接続URLに `https://kairyu-dot-app.<サブドメイン>.workers.dev/mcp` を入力します。
 3. 認証は **OAuth** を選び、クライアント方式の選択肢があれば **CIMD** を選びます。公式メタデータを自動検出する構成です。設定画面で示されるコールバックが `https://chatgpt.com/connector_platform_oauth_redirect` であることを確認し、プラグインを作成します。
 4. カイリューで接続を許可し、発見された7ツールを確認します。利用者を自分に絞り、必要な場合はワークスペース内で公開・インストールします。ChatGPTによる書き込みの承認表示に従います。
 5. MCPプラグインを利用できる会話で、入力欄の `@` からカイリューを選びます。Dotの画面にプラグイン選択が出ない場合は、Businessの通常会話で同じ指示文を使用して接続を確認できます。
